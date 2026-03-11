@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Smart Sentinel - Digital Identity & Session Manager</title>
+    <!-- Bootstrap 5 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fontawesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            color: #667eea !important;
+        }
+
+        .nav-link {
+            color: #555;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .nav-link:hover {
+            color: #667eea;
+        }
+
+        .nav-link.active {
+            color: #667eea !important;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-header h2 {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .login-header p {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .form-control {
+            border-radius: 10px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .student-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+
+        .student-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .profile-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #667eea;
+        }
+
+        .digital-id-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .digital-id-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotate(45deg);
+        }
+
+        .id-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .expiry-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: inline-block;
+        }
+
+        .qr-code {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            width: fit-content;
+        }
+
+        .session-timer {
+            font-size: 48px;
+            font-weight: 700;
+            color: #333;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .warning-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #ff4757;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(255, 71, 87, 0.3);
+            z-index: 9999;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .inactivity-warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .table {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .badge-active {
+            background: #28a745;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .badge-inactive {
+            background: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-shield-alt me-2"></i>Smart Sentinel
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto" id="mainNav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showLogin()">Login</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <div class="container" id="appContent">
+        <!-- Login Form (Initially Visible) -->
+        <div id="loginView">
+            <div class="login-container">
+                <div class="login-header">
+                    <i class="fas fa-shield-alt fa-3x" style="color: #667eea;"></i>
+                    <h2 class="mt-3">Welcome Back</h2>
+                    <p>Please login to continue</p>
+                </div>
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Login</button>
+                </form>
+                <div class="mt-3 text-center">
+                    <small class="text-muted">Admin: admin / admin123</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Dashboard (Hidden Initially) -->
+        <div id="adminView" style="display: none;">
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h3 class="text-white">Admin Dashboard</h3>
+                        <button class="btn btn-light" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalStudents">0</div>
+                        <div class="stat-label">Total Students</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div class="stat-number" id="activeSessions">0</div>
+                        <div class="stat-label">Active Sessions</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalSessions">0</div>
+                        <div class="stat-label">Total Sessions</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Register New Student</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="studentRegistrationForm">
+                                <div class="mb-3">
+                                    <label for="studentName" class="form-label">Full Name</label>
+                                    <input type="text" class="form-control" id="studentName" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="studentId" class="form-label">Student ID</label>
+                                    <input type="text" class="form-control" id="studentId" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="studentCourse" class="form-label">Course</label>
+                                    <select class="form-control" id="studentCourse" required>
+                                        <option value="">Select Course</option>
+                                        <option value="Computer Science">Computer Science</option>
+                                        <option value="Engineering">Engineering</option>
+                                        <option value="Business">Business</option>
+                                        <option value="Medicine">Medicine</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="studentImage" class="form-label">Profile Image URL</label>
+                                    <input type="url" class="form-control" id="studentImage"
+                                        placeholder="https://example.com/image.jpg">
+                                    <small class="text-muted">Enter a URL for the profile image</small>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">Register Student</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Digital ID Card Preview</h5>
+                        </div>
+                        <div class="card-body" id="idCardPreview">
+                            <div class="digital-id-card">
+                                <div class="id-content">
+                                    <div class="row">
+                                        <div class="col-8">
+                                            <h4 id="previewName">Student Name</h4>
+                                            <p id="previewId">ID: STU001</p>
+                                            <p id="previewCourse">Course: Computer Science</p>
+                                            <div class="expiry-badge" id="previewExpiry">
+                                                Expires: 2024-12-31
+                                            </div>
+                                        </div>
+                                        <div class="col-4 text-end">
+                                            <img id="previewImage" src="https://via.placeholder.com/80"
+                                                class="profile-image mb-2" alt="Profile">
+                                            <div class="qr-code mt-2">
+                                                <i class="fas fa-qrcode fa-2x"></i>
+                                                <small>STU001</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Student Activity Monitor</h5>
+                            <button class="btn btn-sm btn-outline-primary" onclick="refreshLogs()">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Student</th>
+                                            <th>ID</th>
+                                            <th>Course</th>
+                                            <th>Status</th>
+                                            <th>Last Login</th>
+                                            <th>Session Duration</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="studentTableBody">
+                                        <!-- Populated via JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Dashboard (Hidden Initially) -->
+        <div id="studentView" style="display: none;">
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h3 class="text-white">Student Dashboard</h3>
+                        <button class="btn btn-light" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="digital-id-card" id="studentIdCard">
+                        <!-- Populated via JavaScript -->
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Active Session</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="session-timer" id="sessionTimer">00:00:00</div>
+                            <p class="text-muted">Current Session Duration</p>
+                            <div id="inactivityWarning" style="display: none;" class="inactivity-warning">
+                                <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                Inactivity detected! You will be logged out in <span id="warningCountdown">60</span>
+                                seconds.
+                                <button class="btn btn-sm btn-warning mt-2" onclick="resetInactivityTimer()">I'm still
+                                    here</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Recent Sessions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Login Time</th>
+                                            <th>Logout Time</th>
+                                            <th>Duration</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="studentSessionHistory">
+                                        <!-- Populated via JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize the system
+        class SmartSentinel {
+            constructor() {
+                this.initSystem();
+                this.currentUser = null;
+                this.sessionTimer = null;
+                this.inactivityTimer = null;
+                this.warningTimer = null;
+                this.sessionStartTime = null;
+                this.isWarningActive = false;
+            }
+
+            initSystem() {
+                // Initialize local storage structure
+                if (!localStorage.getItem('smartSentinel')) {
+                    const initialData = {
+                        admin: {
+                            username: 'admin',
+                            password: 'admin123'
+                        },
+                        students: [],
+                        sessions: [],
+                        currentSession: null
+                    };
+                    localStorage.setItem('smartSentinel', JSON.stringify(initialData));
+                }
+            }
+
+            getData() {
+                return JSON.parse(localStorage.getItem('smartSentinel'));
+            }
+
+            saveData(data) {
+                localStorage.setItem('smartSentinel', JSON.stringify(data));
+            }
+
+            // Authentication
+            login(username, password) {
+                const data = this.getData();
+
+                // Check admin
+                if (username === data.admin.username && password === data.admin.password) {
+                    this.currentUser = { role: 'admin', username: 'admin' };
+                    return { success: true, role: 'admin' };
+                }
+
+                // Check students
+                const student = data.students.find(s => s.username === username && s.password === password);
+                if (student) {
+                    this.currentUser = { role: 'student', ...student };
+                    this.startStudentSession(student.id);
+                    return { success: true, role: 'student', student: student };
+                }
+
+                return { success: false };
+            }
+
+            // Student Management
+            registerStudent(name, id, course, imageUrl) {
+                const data = this.getData();
+
+                // Generate credentials
+                const username = `student_${id.toLowerCase()}`;
+                const password = Math.random().toString(36).substring(2, 10);
+
+                const student = {
+                    id: id,
+                    name: name,
+                    course: course,
+                    imageUrl: imageUrl || 'https://via.placeholder.com/80',
+                    username: username,
+                    password: password,
+                    registrationDate: new Date().toISOString(),
+                    expiryDate: this.calculateExpiryDate()
+                };
+
+                data.students.push(student);
+                this.saveData(data);
+
+                return { success: true, credentials: { username, password } };
+            }
+
+            calculateExpiryDate() {
+                const date = new Date();
+                date.setFullYear(date.getFullYear() + 1);
+                return date.toISOString().split('T')[0];
+            }
+
+            // Session Management
+            startStudentSession(studentId) {
+                const data = this.getData();
+                const session = {
+                    studentId: studentId,
+                    loginTime: new Date().toISOString(),
+                    logoutTime: null,
+                    duration: 0,
+                    isActive: true
+                };
+
+                data.currentSession = session;
+                data.sessions.push(session);
+                this.saveData(data);
+
+                this.sessionStartTime = new Date();
+                this.startSessionTimer();
+                this.startInactivityMonitoring();
+            }
+
+            endStudentSession() {
+                const data = this.getData();
+                if (data.currentSession) {
+                    data.currentSession.logoutTime = new Date().toISOString();
+                    data.currentSession.duration = this.calculateSessionDuration();
+                    data.currentSession.isActive = false;
+                    data.currentSession = null;
+                    this.saveData(data);
+                }
+
+                this.stopSessionTimer();
+                this.stopInactivityMonitoring();
+            }
+
+            calculateSessionDuration() {
+                if (!this.sessionStartTime) return 0;
+                const endTime = new Date();
+                return Math.floor((endTime - this.sessionStartTime) / 1000);
+            }
+
+            startSessionTimer() {
+                this.sessionTimer = setInterval(() => {
+                    if (this.sessionStartTime) {
+                        const duration = Math.floor((new Date() - this.sessionStartTime) / 1000);
+                        this.updateTimerDisplay(duration);
+                    }
+                }, 1000);
+            }
+
+            stopSessionTimer() {
+                if (this.sessionTimer) {
+                    clearInterval(this.sessionTimer);
+                    this.sessionTimer = null;
+                }
+            }
+
+            updateTimerDisplay(seconds) {
+                const hours = Math.floor(seconds / 3600);
+                const minutes = Math.floor((seconds % 3600) / 60);
+                const secs = seconds % 60;
+
+                const timerElement = document.getElementById('sessionTimer');
+                if (timerElement) {
+                    timerElement.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                }
+            }
+
+            // Inactivity Monitoring
+            startInactivityMonitoring() {
+                this.resetInactivityTimer();
+
+                // Track user activity
+                const events = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart'];
+                events.forEach(event => {
+                    document.addEventListener(event, () => this.resetInactivityTimer());
+                });
+            }
+
+            resetInactivityTimer() {
+                if (this.isWarningActive) {
+                    this.hideWarning();
+                }
+
+                if (this.inactivityTimer) {
+                    clearTimeout(this.inactivityTimer);
+                }
+
+                if (this.warningTimer) {
+                    clearInterval(this.warningTimer);
+                }
+
+                // Set new inactivity timer (2 minutes = 120000 ms)
+                this.inactivityTimer = setTimeout(() => this.showInactivityWarning(), 120000);
+            }
+
+            showInactivityWarning() {
+                this.isWarningActive = true;
+                const warningElement = document.getElementById('inactivityWarning');
+                if (warningElement) {
+                    warningElement.style.display = 'block';
+
+                    let countdown = 60;
+                    const countdownElement = document.getElementById('warningCountdown');
+
+                    this.warningTimer = setInterval(() => {
+                        countdown--;
+                        if (countdownElement) {
+                            countdownElement.textContent = countdown;
+                        }
+
+                        if (countdown <= 0) {
+                            this.handleInactivityLogout();
+                        }
+                    }, 1000);
+                }
+            }
+
+            hideWarning() {
+                this.isWarningActive = false;
+                const warningElement = document.getElementById('inactivityWarning');
+                if (warningElement) {
+                    warningElement.style.display = 'none';
+                }
+
+                if (this.warningTimer) {
+                    clearInterval(this.warningTimer);
+                    this.warningTimer = null;
+                }
+            }
+
+            handleInactivityLogout() {
+                this.hideWarning();
+                this.endStudentSession();
+                logout();
+                alert('Session terminated due to inactivity');
+            }
+
+            stopInactivityMonitoring() {
+                if (this.inactivityTimer) {
+                    clearTimeout(this.inactivityTimer);
+                }
+                if (this.warningTimer) {
+                    clearInterval(this.warningTimer);
+                }
+
+                // Remove event listeners
+                const events = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart'];
+                events.forEach(event => {
+                    document.removeEventListener(event, () => this.resetInactivityTimer());
+                });
+            }
+
+            // Admin Reports
+            getStudentSessions(studentId) {
+                const data = this.getData();
+                return data.sessions.filter(s => s.studentId === studentId);
+            }
+
+            getAllStudentsWithSessions() {
+                const data = this.getData();
+                return data.students.map(student => {
+                    const sessions = data.sessions.filter(s => s.studentId === student.id);
+                    const lastSession = sessions[sessions.length - 1];
+                    const isActive = data.currentSession && data.currentSession.studentId === student.id;
+
+                    return {
+                        ...student,
+                        sessions: sessions,
+                        lastLogin: lastSession ? lastSession.loginTime : null,
+                        totalDuration: sessions.reduce((sum, s) => sum + (s.duration || 0), 0),
+                        isActive: isActive
+                    };
+                });
+            }
+        }
+
+        // Initialize the system
+        const sentinel = new SmartSentinel();
+
+        // UI Functions
+        function showLogin() {
+            document.getElementById('loginView').style.display = 'block';
+            document.getElementById('adminView').style.display = 'none';
+            document.getElementById('studentView').style.display = 'none';
+        }
+
+        // Login Form Handler
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            const result = sentinel.login(username, password);
+
+            if (result.success) {
+                if (result.role === 'admin') {
+                    showAdminDashboard();
+                } else {
+                    showStudentDashboard(result.student);
+                }
+            } else {
+                alert('Invalid credentials!');
+            }
+        });
+
+        function showAdminDashboard() {
+            document.getElementById('loginView').style.display = 'none';
+            document.getElementById('adminView').style.display = 'block';
+            document.getElementById('studentView').style.display = 'none';
+
+            updateAdminDashboard();
+        }
+
+        function showStudentDashboard(student) {
+            document.getElementById('loginView').style.display = 'none';
+            document.getElementById('adminView').style.display = 'none';
+            document.getElementById('studentView').style.display = 'block';
+
+            updateStudentDashboard(student);
+        }
+
+        function updateAdminDashboard() {
+            const students = sentinel.getAllStudentsWithSessions();
+
+            // Update stats
+            document.getElementById('totalStudents').textContent = students.length;
+            document.getElementById('activeSessions').textContent = students.filter(s => s.isActive).length;
+            document.getElementById('totalSessions').textContent = sentinel.getData().sessions.length;
+
+            // Update student table
+            const tbody = document.getElementById('studentTableBody');
+            tbody.innerHTML = '';
+
+            students.forEach(student => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>
+                        <img src="${student.imageUrl}" class="profile-image" style="width: 40px; height: 40px; margin-right: 10px;">
+                        ${student.name}
+                    </td>
+                    <td>${student.id}</td>
+                    <td>${student.course}</td>
+                    <td><span class="badge-${student.isActive ? 'active' : 'inactive'}">${student.isActive ? 'Active' : 'Inactive'}</span></td>
+                    <td>${student.lastLogin ? new Date(student.lastLogin).toLocaleString() : 'Never'}</td>
+                    <td>${formatDuration(student.totalDuration)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="viewStudentSessions('${student.id}')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        function updateStudentDashboard(student) {
+            // Update ID card
+            const idCard = document.getElementById('studentIdCard');
+            idCard.innerHTML = `
+                <div class="id-content">
+                    <div class="row">
+                        <div class="col-8">
+                            <h4>${student.name}</h4>
+                            <p>ID: ${student.id}</p>
+                            <p>Course: ${student.course}</p>
+                            <div class="expiry-badge">
+                                Expires: ${student.expiryDate}
+                            </div>
+                        </div>
+                        <div class="col-4 text-end">
+                            <img src="${student.imageUrl}" class="profile-image mb-2" alt="Profile">
+                            <div class="qr-code mt-2">
+                                <i class="fas fa-qrcode fa-2x"></i>
+                                <small>${student.id}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Update session history
+            const sessions = sentinel.getStudentSessions(student.id);
+            const historyBody = document.getElementById('studentSessionHistory');
+            historyBody.innerHTML = '';
+
+            sessions.slice(-5).reverse().forEach(session => {
+                const row = historyBody.insertRow();
+                row.innerHTML = `
+                    <td>${new Date(session.loginTime).toLocaleString()}</td>
+                    <td>${session.logoutTime ? new Date(session.logoutTime).toLocaleString() : 'Active'}</td>
+                    <td>${formatDuration(session.duration)}</td>
+                `;
+            });
+        }
+
+        // Student Registration Form Handler
+        document.getElementById('studentRegistrationForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const name = document.getElementById('studentName').value;
+            const id = document.getElementById('studentId').value;
+            const course = document.getElementById('studentCourse').value;
+            const imageUrl = document.getElementById('studentImage').value;
+
+            const result = sentinel.registerStudent(name, id, course, imageUrl);
+
+            if (result.success) {
+                alert(`Student registered successfully!\nUsername: ${result.credentials.username}\nPassword: ${result.credentials.password}`);
+                updateAdminDashboard();
+                this.reset();
+            } else {
+                alert('Registration failed!');
+            }
+        });
+
+        // Live preview for ID card
+        document.getElementById('studentName').addEventListener('input', updatePreview);
+        document.getElementById('studentId').addEventListener('input', updatePreview);
+        document.getElementById('studentCourse').addEventListener('input', updatePreview);
+        document.getElementById('studentImage').addEventListener('input', updatePreview);
+
+        function updatePreview() {
+            document.getElementById('previewName').textContent = document.getElementById('studentName').value || 'Student Name';
+            document.getElementById('previewId').textContent = `ID: ${document.getElementById('studentId').value || 'STU001'}`;
+            document.getElementById('previewCourse').textContent = `Course: ${document.getElementById('studentCourse').value || 'Computer Science'}`;
+
+            const imageUrl = document.getElementById('studentImage').value;
+            if (imageUrl) {
+                document.getElementById('previewImage').src = imageUrl;
+            }
+
+            // Update expiry date
+            const expiry = sentinel.calculateExpiryDate();
+            document.getElementById('previewExpiry').textContent = `Expires: ${expiry}`;
+        }
+
+        function formatDuration(seconds) {
+            if (!seconds) return '0s';
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            return `${hours}h ${minutes}m ${secs}s`;
+        }
+
+        function logout() {
+            if (sentinel.currentUser && sentinel.currentUser.role === 'student') {
+                sentinel.endStudentSession();
+            }
+            sentinel.currentUser = null;
+            showLogin();
+        }
+
+        function refreshLogs() {
+            updateAdminDashboard();
+        }
+
+        function viewStudentSessions(studentId) {
+            const student = sentinel.getData().students.find(s => s.id === studentId);
+            if (student) {
+                const sessions = sentinel.getStudentSessions(studentId);
+                let message = `Sessions for ${student.name}:\n\n`;
+                sessions.forEach((s, index) => {
+                    message += `${index + 1}. Login: ${new Date(s.loginTime).toLocaleString()}\n`;
+                    message += `   Logout: ${s.logoutTime ? new Date(s.logoutTime).toLocaleString() : 'Active'}\n`;
+                    message += `   Duration: ${formatDuration(s.duration)}\n\n`;
+                });
+                alert(message);
+            }
+        }
+
+        function resetInactivityTimer() {
+            sentinel.resetInactivityTimer();
+        }
+
+        // Initialize on page load
+        window.onload = function () {
+            showLogin();
+        };
+    </script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
